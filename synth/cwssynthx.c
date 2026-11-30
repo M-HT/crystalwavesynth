@@ -233,7 +233,7 @@ static INLINE uint32_t GetValue32(const uint8_t *ptr)
 static void ApplyOptionsChorus(uint32_t _chorus_on, uint32_t _chorus_depth, uint32_t _chorus_rate)
 {
     chorus_depth = _chorus_depth;
-    chorus_C0009034 = (_chorus_depth * (uint64_t)output_frequency) / 10000u;
+    chorus_C0009034 = (uint32_t)((_chorus_depth * (uint64_t)output_frequency) / 10000u);
     chorus_rate = _chorus_rate;
     chorus_C0009050 = ((float)(int32_t)chorus_C0009034 * 4.0f) / ((((float)(int32_t)_chorus_rate * 0.045f) + 0.5f) * (float)(int32_t)output_frequency);
     if (_chorus_on)
@@ -351,7 +351,7 @@ static uint32_t EnvelopeFunc_C000BA60(voice_t *voice, voice_t **voice_ptr)
 {
     uint32_t uval32;
 
-    uval32 = (voice->field_92 * (uint64_t)voice->field_08) / 0x7FFFu;
+    uval32 = (uint32_t)((voice->field_92 * (uint64_t)voice->field_08) / 0x7FFFu);
     voice->field_08 = uval32;
     if (uval32 == 0)
     {
@@ -380,7 +380,7 @@ static uint32_t EnvelopeFunc_C000BA8B(voice_t *voice, voice_t **voice_ptr)
 {
     uint32_t uval32;
 
-    uval32 = (voice->field_8E * (uint64_t)voice->field_08) / 0x7FFFu;
+    uval32 = (uint32_t)((voice->field_8E * (uint64_t)voice->field_08) / 0x7FFFu);
     if (uval32 <= voice->field_90)
     {
         voice->envelope_func = EnvelopeFunc_C000BA87;
@@ -560,7 +560,7 @@ static void NoteOnPart(const event_t *event, voice_t *voice, const uint8_t *melo
 
     voice->field_28 = GetValue16(melody_data + 14);
     voice->field_84 = voice->note_num - voice->field_28;
-    voice->field_24 = ((GetValue16(melody_data + 12) * (uint64_t)32000u) / output_frequency) << 1;
+    voice->field_24 = (uint32_t)(((GetValue16(melody_data + 12) * (uint64_t)32000u) / output_frequency) << 1);
 
     CalculateVoiceFrequency(voice);
 
@@ -675,7 +675,7 @@ static void NoteOnDrumChannel(const event_t *event)
     drum_data = sample_set_data + GetValue32(drum_data);
 
     voice->field_28 = GetValue16(drum_data + 14);
-    voice->field_24 = ((GetValue16(drum_data + 12) * (uint64_t)32000u) / output_frequency) << 1;
+    voice->field_24 = (uint32_t)(((GetValue16(drum_data + 12) * (uint64_t)32000u) / output_frequency) << 1);
 
     CalculateVoiceFrequency(voice);
 
@@ -798,7 +798,11 @@ static void ApplyChorusEnabled(float *value)
     int32_t sval32;
 
     fvalue = chorus_C000903C + chorus_C0009050;
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L && !defined(__cplusplus)
     sval32 = (int32_t)fabsf(fvalue); // using function lrintf or roundf here would do the same rounding as the original code
+#else
+    sval32 = (int32_t)fabs(fvalue); // using function lrint or round here would do the same rounding as the original code
+#endif
     if ((uint32_t)sval32 >= chorus_C0009034)
     {
         chorus_C0009050 = -chorus_C0009050;
@@ -878,8 +882,8 @@ static void CalculateVoiceFrequency(voice_t *voice)
         uval32 = exptabmod12minus[(-coarse_tune) % 12] >> ((-coarse_tune) / 12);
     }
 
-    uval32 = (voice->field_24 * (uint64_t)uval32) >> 15;
-    voice->field_20 = (frequency_table[(uint16_t)(fine_tune + 127)] * (uint64_t)uval32) >> 14;
+    uval32 = (uint32_t)((voice->field_24 * (uint64_t)uval32) >> 15);
+    voice->field_20 = (uint32_t)((frequency_table[(uint16_t)(fine_tune + 127)] * (uint64_t)uval32) >> 14);
 }
 
 static void CalculateVoiceVolume(voice_t *voice)

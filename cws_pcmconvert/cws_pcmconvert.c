@@ -717,7 +717,7 @@ int main(int argc, char *argv[])
             uint32_t next_time;
 
             num_calls++;
-            next_time = ((num_calls * samples_per_call + (samples_per_call >> 1)) * (uint64_t)1000) / frequency;
+            next_time = (uint32_t)(((num_calls * samples_per_call + (samples_per_call >> 1)) * (uint64_t)1000) / frequency);
             while ((remaining_events > 0) && (cur_event->time <= next_time))
             {
                 if (cur_event->len <= 3)

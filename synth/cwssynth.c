@@ -106,7 +106,7 @@ static void note_off(uint32_t time, uint32_t channel, uint32_t note)
             }
             active_num--;
 
-            add_to_buffer(time, 1, channel, note, 0, 0);
+            add_to_buffer(time, 1, (uint16_t)channel, (uint16_t)note, 0, 0);
             break;
         }
     }
@@ -128,7 +128,7 @@ static void note_on(uint32_t time, uint32_t channel, uint32_t note, uint32_t vel
     active_notes[active_num].channel = channel;
     active_num++;
 
-    add_to_buffer(time, 0, channel, note, velocity, (channel == 9) ? (note + 127) : program_number[channel]);
+    add_to_buffer(time, 0, (uint16_t)channel, (uint16_t)note, (uint16_t)velocity, (uint16_t)((channel == 9) ? (note + 127) : program_number[channel]));
 }
 
 static void all_notes_off(uint32_t time, uint32_t channel)
@@ -147,14 +147,14 @@ static void all_notes_off(uint32_t time, uint32_t channel)
             }
             active_num--;
 
-            add_to_buffer(time, 1, channel, note, 0, 0);
+            add_to_buffer(time, 1, (uint16_t)channel, (uint16_t)note, 0, 0);
         }
     }
 }
 
 void CCALL CWS_MidiMessageShort(uint32_t time, uint32_t message)
 {
-    uint32_t channel;
+    uint8_t channel;
 
     channel = message & 0x0f;
 
@@ -227,7 +227,7 @@ void CCALL CWS_MidiMessageShort(uint32_t time, uint32_t message)
                 case 10: // pan
                 case 11: // expression
                 case 64: // sustain pedal
-                    add_to_buffer(time, 5, channel, (message >> 8) & 0x7f, (message >> 16) & 0x7f, 0);
+                    add_to_buffer(time, 5, channel, (uint16_t)((message >> 8) & 0x7f), (uint16_t)((message >> 16) & 0x7f), 0);
                     break;
 
                 case 120: // all sounds off
@@ -249,7 +249,7 @@ void CCALL CWS_MidiMessageShort(uint32_t time, uint32_t message)
             break;
 
         case 14: // pitch bend
-            add_to_buffer(time, 6, channel, ((message >> 8) & 0x7f) | ((message >> 9) & 0x3f80), 0, 0);
+            add_to_buffer(time, 6, channel, (uint16_t)(((message >> 8) & 0x7f) | ((message >> 9) & 0x3f80)), 0, 0);
             break;
 
         case 15:
