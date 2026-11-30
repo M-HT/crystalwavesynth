@@ -34,6 +34,10 @@ The projects consists of following parts:
   * CrystalWave Synthesizer datafile *cwcwtsmp.dat*
 * **documentation**
   * MIDI implementation (unofficial)
+* **conv2dll**
+  * Program, which converts *cssynthx.vxd* (the software synthesizer itself) to *cssynthx.dll* by only modifying the file headers, without changing the software synthesizer code (except some necessary patches and fix for other frequencies).
+  * The result is a 32-bit (x86) *DLL* usable on modern systems.
+  * It's mainly useful to compare output with the decompiled version.
 
 ## Compilation
 
