@@ -475,7 +475,7 @@ static void usage(const char *progname)
         "Usage: %s [OPTIONS]...\n"
         "  -w PATH  Datafile path (path to cwcwtsmp.dat)\n"
         "  -f NUM   Frequency (8000-48000 Hz [default=22050])\n"
-        "  -p NUM   Polyphony (8-128 [default=32])\n"
+        "  -p NUM   Polyphony (8-128 [default=128])\n"
         "  -v NUM   Volume (0-1023 [default=752])\n"
         "  -c NUM   Chorus effect (0=off [default], 1=on)\n"
         "  -r NUM   Reverb effect (0=off [default], 1=small room, 2=large room, 3=custom)\n"
@@ -509,7 +509,7 @@ static void read_arguments(int argc, char *argv[])
 
     // basic settings
     frequency = 22050;
-    polyphony = 32;
+    polyphony = 128;
     volume = 752;
     chorus_effect = 0;
     reverb_effect = 0;
