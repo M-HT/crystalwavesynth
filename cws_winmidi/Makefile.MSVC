@@ -1,0 +1,16 @@
+#
+# use `make NO_UNICODE=1` to compile ANSI version
+#
+all: cws_winmidi.exe
+
+DEFINES = /D_WIN32_DCOM
+!IFNDEF NO_UNICODE
+DEFINES = $(DEFINES) /DUNICODE
+!ENDIF
+
+cws_winmidi.exe: cws_winmidi.c windows-wasapi.h ..\synth\cwssynth.c ..\synth\cwssynthx.c ..\synth\cwsreverb.c ..\synth\cwssynth.h
+	cl /O2 /W3 /nologo /MT $(DEFINES) /Fecws_winmidi.exe cws_winmidi.c ..\synth\cwssynth.c ..\synth\cwssynthx.c ..\synth\cwsreverb.c /I..\synth /link winmm.lib gdi32.lib ole32.lib shell32.lib user32.lib
+
+.PHONY: clean
+clean:
+	del cws_winmidi.exe cws_winmidi.obj cwssynth.obj cwssynthx.obj cwsreverb.obj
