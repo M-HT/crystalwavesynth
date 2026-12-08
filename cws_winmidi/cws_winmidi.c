@@ -547,13 +547,15 @@ static DWORD WINAPI midi_sysex_thread(LPVOID lpParameter)
     HANDLE hAvrtHandle;
     DWORD dwTaskIndex;
 
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
-
     hAvrtHandle = NULL;
     dwTaskIndex = 0;
     if (hAvrt != NULL)
     {
         hAvrtHandle = dyn_AvSetMmThreadCharacteristicsW(L"Pro Audio", &dwTaskIndex);
+    }
+    if (hAvrtHandle == NULL)
+    {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
     }
 
     while (!midi_closing)
@@ -649,6 +651,7 @@ static void usage(const _TCHAR *progname)
         _T("%s - CrystalWave Software Synthesizer\n")
         _T("Usage: %s [OPTIONS]...\n")
         _T("  -i NAME  MIDI input port (name or number)\n")
+        _T("  -o NUM   Output type (0=autodetect [default], 1=WaveOut, 2=DirectSound, 3=WASAPI)\n")
         _T("  -w PATH  Datafile path (path to cwcwtsmp.dat)\n")
         _T("  -f NUM   Frequency (8000-48000 Hz [default=22050])\n")
         _T("  -p NUM   Polyphony (8-128 [default=128])\n")
@@ -692,6 +695,7 @@ static void read_arguments(int argc, _TCHAR *argv[])
     reverb_effect = 0;
     enhanced_mode = 1;
     run_in_tray = 0;
+    output_type = -1;
 
     // advanced settings
     chorus_depth = 88;
@@ -718,6 +722,17 @@ static void read_arguments(int argc, _TCHAR *argv[])
                     {
                         i++;
                         midi_port_name = argv[i];
+                    }
+                    break;
+                case _T('o'): // output type
+                    if ((i + 1) < argc)
+                    {
+                        i++;
+                        j = _ttoi(argv[i]);
+                        if (j >= 0 && j <= 3)
+                        {
+                            output_type = j - 1;
+                        }
                     }
                     break;
                 case _T('w'): // data file
@@ -1207,11 +1222,22 @@ static int open_pcm_output_wasapi(WAVEFORMATEX *wfx)
     IMMDevice *device;
 
     hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
-    if (FAILED(hr)) return -1;
+    if (FAILED(hr))
+    {
+        if (output_type >= 0)
+        {
+            _ftprintf(stderr, _T("Error initializing COM library: %li\n"), hr);
+        }
+        return -1;
+    }
 
     hr = CoCreateInstance(REF(CLSID_MMDeviceEnumerator), NULL, CLSCTX_ALL, REF(IID_IMMDeviceEnumerator), (void **)&enumerator);
     if (FAILED(hr))
     {
+        if (output_type >= 0)
+        {
+            _ftprintf(stderr, _T("Error creating WASAPI object: %li\n"), hr);
+        }
         retval = -2;
         goto error1;
     }
@@ -1274,11 +1300,22 @@ static int open_pcm_output_dsound(WAVEFORMATEX *wfx)
     DSBUFFERDESC desc;
 
     hDSound = LoadLibraryEx(_T("dsound.dll"), NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (hDSound == NULL) return -1;
+    if (hDSound == NULL)
+    {
+        if (output_type >= 0)
+        {
+            _ftprintf(stderr, _T("Error loading DirectSound library\n"));
+        }
+        return -1;
+    }
 
     dyn_DirectSoundCreate = (DirectSoundCreateFunc)GetProcAddress(hDSound, "DirectSoundCreate");
     if (dyn_DirectSoundCreate == NULL)
     {
+        if (output_type >= 0)
+        {
+            _ftprintf(stderr, _T("Error loading DirectSound library\n"));
+        }
         retval = -2;
         goto error1;
     }
@@ -1360,18 +1397,26 @@ static int open_pcm_output(void)
     wfx.wBitsPerSample = 16;
     wfx.cbSize = 0;
 
-    if (!open_pcm_output_wasapi(&wfx))
+    if (output_type < 0 || output_type == 2)
     {
-        _tprintf(_T("Output Type: %s\n"), _T("WASAPI"));
-        output_type = 2;
-        return 0;
+        if (!open_pcm_output_wasapi(&wfx))
+        {
+            _tprintf(_T("Output Type: %s\n"), _T("WASAPI"));
+            output_type = 2;
+            return 0;
+        }
+        else if (output_type >= 0) return -20;
     }
 
-    if (!open_pcm_output_dsound(&wfx))
+    if (output_type < 0 || output_type == 1)
     {
-        _tprintf(_T("Output Type: %s\n"), _T("DirectSound"));
-        output_type = 1;
-        return 0;
+        if (!open_pcm_output_dsound(&wfx))
+        {
+            _tprintf(_T("Output Type: %s\n"), _T("DirectSound"));
+            output_type = 1;
+            return 0;
+        }
+        else if (output_type >= 0) return -10;
     }
 
     hWaveOut = NULL;
@@ -1561,13 +1606,15 @@ static void main_loop(void)
     HANDLE hAvrtHandle, hInput;
     DWORD dwTaskIndex, mode;
 
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
-
     hAvrtHandle = NULL;
     dwTaskIndex = 0;
     if (hAvrt != NULL)
     {
         hAvrtHandle = dyn_AvSetMmThreadCharacteristicsW(L"Pro Audio", &dwTaskIndex);
+    }
+    if (hAvrtHandle == NULL)
+    {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
     }
 
     has_console = 0;
